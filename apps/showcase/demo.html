@@ -1,0 +1,402 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Newton · Interactive demo</title>
+<style>
+*{box-sizing:border-box}
+:root{--blue:#2f4d8c;--line:#e6dfd1;--muted:#706b60;--paper:#fffdf8}
+body{margin:0;background:var(--paper);color:#29271f;font:15px/1.55 "Segoe UI",sans-serif;display:flex;height:100vh;height:100dvh}
+button,input{font:inherit;color:inherit}
+button{border:0;background:none;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:10px;border-radius:10px;padding:9px 12px;font-size:14px}
+button:hover{background:#ede8dc}
+:focus-visible{outline:3px solid #7997d8}
+svg{flex:none;vertical-align:middle}
+aside{background:#f5f0e5;border-right:1px solid var(--line);width:248px;flex:none;display:flex;flex-direction:column;padding:0 16px 18px;overflow:auto}
+.brand{display:flex;align-items:center;gap:7px;font:bold 28px Georgia;letter-spacing:-1px;height:87px;flex:none;padding-left:4px}
+.primary{background:var(--blue);color:white}
+.primary:hover{background:#233b70}
+nav{display:grid;gap:3px}
+nav button{justify-content:flex-start;text-align:left}
+nav .primary{margin-bottom:14px;padding:11px 13px}
+.active{background:#e5e6e3;color:#243f79;font-weight:600}
+small{display:block;color:var(--muted);font-size:11px;font-weight:650;letter-spacing:1.4px;text-transform:uppercase}
+aside small{margin:32px 12px 10px}
+.profile{margin-top:auto;padding:34px 8px 0;display:flex;align-items:center;gap:11px;font-size:14px}
+.avatar{border-radius:50%;background:#e2d8bd;color:#654f2b;padding:9px;font-weight:600;font-size:12px}
+.muted{font-size:13px;color:var(--muted)}
+main{flex:1;min-width:0;display:flex;flex-direction:column}
+header{display:flex;align-items:center;padding:13px 26px;gap:10px;border-bottom:1px solid var(--line);font-size:14px}
+#title{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.demo{margin-left:auto;white-space:nowrap;color:var(--blue);background:#eff2f9;border-radius:20px;padding:5px 11px;font-size:12px;font-weight:600}
+#scroll{overflow:auto;flex:1}
+article,footer{width:min(740px,92%);margin:auto}
+article{padding:30px 0 18px;font-size:16px}
+.user{width:fit-content;max-width:90%;margin:0 0 21px auto;background:#f3eee3;padding:12px 18px;border-radius:19px 19px 4px 19px;overflow-wrap:anywhere}
+.author{display:flex;gap:7px;align-items:center;font:bold 19px Georgia}
+.answer{margin:8px 0 17px}
+.panel{border:1px solid #dfdacc;border-radius:18px;background:white;overflow:hidden;box-shadow:0 3px 9px #563f1606}
+.graphHead,.controls,.row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.graphHead{padding:15px 20px 4px;font:20px Georgia}
+.legend{display:flex;gap:17px;font:13px "Segoe UI",sans-serif}
+.legend span:before{content:"";display:inline-block;width:18px;border-top:3px solid #4168ba;vertical-align:middle;margin-right:6px}
+.legend span+span:before{border-color:#d1842c}
+#plot{display:block;width:100%;height:clamp(195px,29vh,330px)}
+.controls{padding:14px 20px;background:#faf9f5;border-top:1px solid var(--line);font:17px Georgia}
+input[type=range]{flex:1;min-width:90px;accent-color:var(--blue);cursor:pointer}
+#xval{width:62px}
+#slope{min-width:119px;color:var(--blue);text-align:right}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:17px}
+.chips button,.outline{color:var(--blue);border:1px solid #ced6e6;border-radius:22px;padding:7px 14px}
+.chips button:hover,.outline:hover{background:#eff3fc}
+footer{padding:10px 0 13px;text-align:center}
+form{background:white;border:1px solid #dcd5c7;box-shadow:0 3px 14px #4938090c;border-radius:19px;display:flex;padding:10px;gap:6px;margin-bottom:7px}
+form input{border:0;min-width:0;flex:1;padding:0 9px;background:none}
+form button{border-radius:50%;padding:10px}
+h1,h2{font:normal 34px Georgia;margin:12px 0 18px}
+h2{font-size:25px}
+.pad{padding:26px;margin:18px 0}
+.task{display:flex;gap:12px;align-items:center;border-bottom:1px solid var(--line);padding:17px 0;cursor:pointer}
+.task input{width:18px;height:18px;accent-color:var(--blue)}
+.task input:checked+span{text-decoration:line-through;color:var(--muted)}
+.task:last-child{border:none}
+.card{text-align:center;padding:65px 20px;background:linear-gradient(135deg,#fff,#f6f3e9)}
+.card h2{margin:35px auto;max-width:460px;line-height:1.4}
+#menu,#shade{display:none}
+.brand button{order:-1;padding:10px;margin-right:1px}
+#left.compact .brand{padding-left:0}
+#left{width:var(--width,248px);position:relative;flex:none;z-index:3}
+#left aside{height:100%;width:100%;padding:0 12px 12px}
+#left.compact{width:60px}
+#left.compact aside{position:absolute;top:0;left:0;width:60px;padding:0 8px}
+#left.compact:not(.preview) :is(.brand span,small,#recent,.profile,nav span,#grip){display:none}
+#left.compact:not(.preview) nav button{justify-content:center;padding:11px}
+#left.compact.preview aside{width:var(--width,248px);padding:0 12px 12px;box-shadow:8px 0 24px #37270412}
+#left.compact #grip{display:none}
+#grip{position:absolute;right:-3px;top:0;width:8px;height:100%;cursor:ew-resize;touch-action:none}
+#grip:hover,#grip:focus-visible{background:#4267b74d}
+.brand{height:70px}
+aside small{margin:20px 12px 8px}
+nav button{padding:8px 12px}
+#context{flex:none;width:48px;position:relative;border-left:1px solid var(--line);background:#faf7ef;z-index:2}
+#context.pinned{width:230px}
+#contextBox{position:absolute;inset:0 0 0 auto;width:100%;padding:14px 2px;overflow:auto;background:#faf7ef}
+#context.preview #contextBox,#context.pinned #contextBox{width:230px;padding:14px 18px;border-left:1px solid var(--line)}
+#rightPin{display:flex;margin-left:auto}
+#context.preview #rightPin,#context.pinned #rightPin{margin-right:-16px}
+#context.preview #contextBox{box-shadow:-8px 0 24px #37270412}
+#context:not(.preview,.pinned) #stats{display:none}
+#stats h2{font-size:22px}
+#stats small{margin:23px 0 8px}
+progress{width:100%;accent-color:var(--blue)}
+#mobileContext{display:none}
+footer{position:relative}
+#picker{position:absolute;bottom:100%;left:0;background:white;padding:10px;border:1px solid var(--line);border-radius:14px;box-shadow:0 6px 28px #37270418;text-align:left}
+#picker button{display:flex;width:100%;justify-content:start}
+#attachment{color:var(--blue);background:#edf1fa}
+button[hidden]{display:none}
+body.large article,body.large button{font-size:18px}
+@media(max-width:1050px){
+#context.pinned{width:48px}
+#context.pinned #contextBox{box-shadow:-8px 0 24px #37270412}
+}
+@media(max-width:800px){
+#left,#left.compact,#context,#context.pinned{width:0;border:0}
+#left aside,#left.compact aside,#left.compact.preview aside{position:fixed;width:min(285px,88vw);padding:0 12px}
+#contextBox,#grip{display:none}
+#context.pinned #contextBox{display:block;position:fixed}
+#mobileContext{display:flex}
+aside{display:none;position:fixed;inset:0 auto 0 0;z-index:3}
+.open aside{display:flex}
+.open #shade,.progressOpen #shade{display:block;background:#201c1944;position:fixed;inset:0;z-index:1}
+#menu{display:flex}
+header{padding:9px;gap:4px}
+header button{padding:8px}
+.resetText{display:none}
+article{padding-top:18px;font-size:15px}
+.graphHead,.controls{padding:12px;gap:7px}
+.controls{font-size:15px}
+#slope{min-width:95px}
+.demo{font-size:11px}
+.chips button{font-size:13px;padding:7px 10px}
+}
+</style>
+<body>
+<div id="shade"></div>
+<div id="left"><aside aria-label="Navigation sidebar">
+<div class="brand"><span id="logo"></span><span>Newton</span><button id="pin"></button></div>
+<nav id="tools"></nav>
+<small>Recent chats</small>
+<nav id="recent"></nav>
+<div class="profile"><span class="avatar">JD</span><div>Jamie Davis<div class="muted">Demo student</div></div></div>
+</aside><div id="grip" role="separator" tabindex="0" aria-orientation="vertical" aria-label="Resize sidebar" aria-valuemin="226" aria-valuemax="330" aria-valuenow="248"></div></div>
+<main>
+<header><button id="menu" aria-label="Open navigation"></button><span id="title"></span><span class="demo">Interactive demo</span><button id="mobileContext" aria-label="Open progress"></button><button id="reset" title="Reset demo" aria-label="Reset demo"></button></header>
+<div id="scroll"><article></article></div>
+<footer>
+<div id="picker" hidden><small>Attach a sample document</small></div>
+<button id="attachment" hidden></button>
+<form><button type="button" id="attach" aria-label="Attach a document" title="Attach a document" aria-expanded="false"></button><input aria-label="Ask Newton" placeholder="Ask Newton about this topic…" maxlength="300" required><button class="primary" aria-label="Send"></button></form>
+<div class="muted">Simulated responses · Try a suggested question</div>
+</footer>
+</main>
+<section id="context" aria-label="Newton context"><div id="contextBox"><button id="rightPin"></button><div id="stats"></div></div></section>
+<script>
+const $=s=>document.querySelector(s);
+const icons={
+panel:'M3 4h18v16H3zM10 4v16',right:'M3 4h18v16H3zM14 4v16',
+home:'M3 10l9-7 9 7v11H3zM10 21v-7h4v7',doc:'M5 3h10l4 4v14H5zM9 11h6M9 15h6',
+exam:'M5 3h14v18H5zM8 12l3 3 5-6',settings:'M3 7h6m4 0h8M3 17h10m4 0h4M9 5h4v4H9zM13 15h4v4h-4z',
+help:'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M9 9a3 3 0 1 1 4 3l-1 1v1m0 3h.01',
+plus:'M12 4v16M4 12h16', plan:'M4 5h16v16H4zM4 10h16M8 3v4m8-4v4M8 15l3 3 5-5',
+cards:'M6 8h16v12H6zM2 16V4h16',
+chat:'M4 4h16v13H9l-5 4z',menu:'M3 6h18M3 12h18M3 18h18',
+timeline:'M6 2v3m0 4v6m0 4v3M4 5h4v4H4zM4 15h4v4H4zM12 7h9M12 17h6',
+reset:'M3 4v6h6M3 10a9 9 0 1 1 2 8',send:'M12 20V4M5 11l7-7 7 7'
+};
+const icon=k=>'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.7"><path d="'+icons[k]+'"/></svg>';
+function mark(size){return '<svg width="'+size+'" height="'+size+'" viewBox="0 0 24 24"><ellipse cx="12" cy="12" rx="10" ry="5" transform="rotate(-25 12 12)" stroke="#7393cb" stroke-width="1.5" fill="none"/><circle cx="12" cy="12" r="5" fill="#5074ba"/><circle cx="20" cy="7" r="2" fill="#e0a94e"/></svg>'}
+$('#logo').innerHTML=mark(37);
+$('#menu').innerHTML=icon('menu');
+$('#reset').innerHTML=icon('reset')+'<span class="resetText">Reset demo</span>';
+$('form .primary').innerHTML=icon('send');
+const topics=[
+{title:'Visualizing derivatives',ask:'Can you show me how a derivative works?',intro:'A derivative tells you how steep a curve is at a point. Move the slider to see how the <b>tangent line</b> changes as you travel along the curve.',
+steps:'Start with the slope between two points, x and x + h. For f(x) = x², that’s ((x + h)² − x²) / h. Expand the square and cancel x² to get 2x + h. As h approaches zero, the slope approaches <b>2x</b>.',
+quiz:'What is the slope of y = x² at x = −2?',choices:['−4','0','4'],correct:0,why:'The derivative is 2x. Substituting −2 gives 2 × (−2) = −4.'},
+{title:'Binary search',ask:'How does binary search find 18?',intro:'Start with a sorted list. Each comparison lets us discard half of the remaining search space.',
+steps:'The middle value is 12. Since 18 is larger, keep [15, 18, 23]. The new middle value is 18, so we’re done in two comparisons.',
+quiz:'If the middle value is 12 and the target is 8, which half do we keep in ascending order?',choices:['Right','Left'],correct:1,why:'8 is smaller than 12. Only the values on the left can match.'},
+{title:'Photosynthesis',ask:'How do plants turn sunlight into stored energy?',intro:'Inside chloroplasts, plants use light energy to build sugars from carbon dioxide and water. Oxygen is released along the way.',
+steps:'First, chlorophyll absorbs light. The light reactions split water and produce ATP and NADPH. The Calvin cycle uses those molecules to convert carbon dioxide into sugar building blocks.',
+quiz:'Where does the oxygen released by photosynthesis come from?',choices:['Carbon dioxide','Sunlight','Water'],correct:2,why:'The light reactions split water molecules and release oxygen.'}
+];
+const pages=['New chat','Study plan','Flashcards',...topics.map(t=>t.title),'Home','Documents','Calendar','Practice exams','Settings','What Newton can do'];
+const article=$('article'),scrollBox=$('#scroll');
+let page,topic,card=0,flipped=false,done=new Set(),historyByTopic=[[],[],[]],point=1;
+function btn(parent,label,click,cls=''){
+ const b=document.createElement('button'); b.className=cls;b.textContent=label;b.onclick=click;parent.append(b);return b
+}
+[6,0,7,1,8,2,9,10,11,3,4,5].forEach(i=>{
+ const label=pages[i],b=btn($(i>=3&&i<=5?'#recent':'#tools'),label,()=>show(i),i===0?'primary':'');
+ b.title=label;b.setAttribute('aria-label',label);b.dataset.page=i;
+ b.innerHTML=icon(['plus','plan','cards','chat','chat','chat','home','doc','plan','exam','settings','help'][i])+'<span>'+label+'</span>';
+});
+const timeline=btn($('#tools'),'Project Timeline',()=>location.assign('./index.html'));
+timeline.title='Project Timeline';
+timeline.setAttribute('aria-label',timeline.title);
+timeline.innerHTML=icon('timeline')+'<span>Project Timeline</span>';
+function block(cls,html=''){
+ const el=document.createElement('div');el.className=cls;el.innerHTML=html;article.append(el);return el
+}
+function show(i){
+ document.body.classList.remove('open');page=i;article.replaceChildren();scrollBox.scrollTop=0;
+ $('#title').textContent=pages[i];$('footer').hidden=i===1||i===2;
+ $('form input').value='';
+ document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('active',i===Number(b.dataset.page)&&i!==0));
+ clearAttachment();closePanels();stats();
+ if(i>=6){$('footer').hidden=i!==6;extra(i);return}
+ if(i===0){
+ block('pad',mark(50)+'<h1>What would you like to study?</h1>Choose a sample conversation or ask about one of these topics.');
+ const list=block('chips'); topics.forEach((t,j)=>btn(list,t.title,()=>show(j+3)));return
+ }
+ if(i===1){
+ block('','<small>Today · 45 minutes</small><h1>Study plan</h1>');const progress=block('muted');
+ const update=()=>{progress.textContent=done.size+' of 3 sessions complete';stats()};update();
+ const list=block('panel pad');
+ topics.forEach((t,j)=>{
+ const label=document.createElement('label');label.className='task';
+ label.innerHTML='<input type="checkbox"><span>'+t.title+'</span><span class="muted">15 min</span>';
+ const box=label.firstChild;box.checked=done.has(j);box.onchange=()=>{box.checked?done.add(j):done.delete(j);update()};
+ list.append(label)
+ });
+
+ btn(article,'Study next',()=>{const j=topics.findIndex((_,k)=>!done.has(k));show(j<0?2:j+3)},'primary');return
+ }
+ if(i===2){
+ block('','<small>Mixed review</small><h1>Flashcards</h1>');
+ const t=topics[card],panel=block('panel card','<small>Card '+(card+1)+' of 3 · '+t.title+'</small><h2>'+(flipped?t.why:t.quiz)+'</h2>');
+ btn(panel,flipped?'Show question':'Reveal answer',()=>{flipped=!flipped;show(2)},'primary');
+ const row=block('row');[-1,1].forEach(d=>btn(row,d<0?'← Previous':'Next →',()=>{card=(card+d+3)%3;flipped=false;show(2)},'outline'));return
+ }
+ topic=i-3;const t=topics[topic];
+ block('user',t.ask);author();block('answer',t.intro);
+ if(!topic)graph();
+ else block('panel pad','<small>'+(topic===1?'Sorted array':'Overall reaction')+'</small><h2>'+(topic===1?'[ 2, 5, 9, <b>12</b>, 15, 18, 23 ]':'6CO₂ + 6H₂O + light → C₆H₁₂O₆ + 6O₂')+'</h2>');
+ historyByTopic[topic].forEach(([q,a],j,list)=>reply(q,a,j===list.length-1));
+ suggestions()
+}
+function author(){block('author',mark(28)+'Newton')}
+function suggestions(){
+ const row=block('chips'),t=topics[topic];
+ btn(row,'Explain step by step',()=>ask('Explain step by step',t.steps));
+ btn(row,'Quiz me',()=>ask('Quiz me',t.quiz));
+ btn(row,'Review flashcards',()=>{card=topic;flipped=false;show(2)})
+}
+function reply(q,a,interactive=true){
+ block('user').textContent=q;author();block('answer',a);
+ const t=topics[topic];
+ if(interactive&&a===t.quiz){
+ const row=block('chips quiz');
+ t.choices.forEach((c,j)=>btn(row,c,()=>{row.remove();ask(c,(j===t.correct?'Correct! ':'The answer is '+t.choices[t.correct]+'. ')+t.why)}))
+ }
+}
+function ask(q,a){
+ article.lastElementChild.remove();article.querySelector(".quiz")?.remove();historyByTopic[topic].push([q,a]);reply(q,a);suggestions();scrollBox.scrollTop=scrollBox.scrollHeight
+}
+$('form').onsubmit=e=>{
+ e.preventDefault();const input=$('form input'),q=input.value.trim();if(!q)return;input.value='';
+ const s=q.toLowerCase();
+ if(file!==null){const j=file;show(j+3);ask(q,'From '+files[j]+' — '+topics[j].steps);return}
+ if(page===6)show(0);
+ if(/flashcard/.test(s))return show(2);
+ if(/study plan/.test(s))return show(1);
+ const match=/binary|search|array/.test(s)?1:/plant|photo|chlorophyll/.test(s)?2:/slope|deriv|tangent|calculus/.test(s)?0:-1;
+ if(match>=0&&match!==page-3){show(match+3);if(!/quiz|test|practice|step/.test(s))return}
+ if(page===0){block('muted','Try “derivatives”, “binary search” or “photosynthesis”.');return}
+ const t=topics[topic];
+ ask(q,/quiz|test|practice/.test(s)?t.quiz:/step|how|why|explain|example|solve/.test(s)||match>=0?t.steps:'This demo has a few prepared answers. Try “Explain step by step” or “Quiz me” below.')
+};
+const left=$('#left'),right=$('#context'),pin=$('#pin'),rightPin=$('#rightPin'),grip=$('#grip');
+const mobile=()=>window.innerWidth<=800;
+function buttons(){
+ const pinned=!left.classList.contains('compact'),context=right.classList.contains('pinned');
+ for(const [el,on,name] of [[pin,pinned,'sidebar'],[rightPin,context,'Newton context']]){
+  el.title=mobile()?'Close '+name:(on?'Unpin ':'Pin ')+name;
+  el.setAttribute('aria-label',el.title);el.setAttribute('aria-pressed',String(on));
+ }
+ draw()
+}
+function closePanels(){
+ document.body.classList.remove('open','progressOpen');
+ left.classList.remove('preview');right.classList.remove('preview');
+ if(window.innerWidth<=1050)right.classList.remove('pinned');
+ picker(false);buttons()
+}
+pin.innerHTML=icon('panel');rightPin.innerHTML=$('#mobileContext').innerHTML=icon('right');
+pin.onclick=()=>{
+ if(mobile())return closePanels();
+ left.classList.remove('preview');left.classList.toggle('compact');buttons()
+};
+rightPin.onclick=()=>{
+ if(mobile())return closePanels();
+ right.classList.remove('preview');right.classList.toggle('pinned');buttons()
+};
+for(const panel of [left,right]){
+ panel.onpointerenter=e=>{
+  if(!mobile()&&e.pointerType==='mouse'&&(panel===left?left.classList.contains('compact'):!right.classList.contains('pinned')))
+   panel.classList.add('preview')
+ };
+ panel.onpointerleave=()=>panel.classList.remove('preview')
+}
+function width(value){
+ const n=Math.max(226,Math.min(330,value));
+ left.style.setProperty('--width',n+'px');grip.setAttribute('aria-valuenow',n);draw()
+}
+grip.onpointerdown=e=>grip.setPointerCapture(e.pointerId);
+grip.onpointermove=e=>{if(grip.hasPointerCapture(e.pointerId))width(e.clientX)};
+grip.onkeydown=e=>{
+ if(['ArrowLeft','ArrowRight'].includes(e.key)){
+  e.preventDefault();width(Number(grip.getAttribute('aria-valuenow'))+(e.key==='ArrowLeft'?-10:10))
+ }
+};
+$('#menu').onclick=()=>{closePanels();document.body.classList.add('open');pin.focus()};
+$('#mobileContext').onclick=()=>{closePanels();document.body.classList.add('progressOpen');right.classList.add('pinned');buttons();rightPin.focus()};
+$('#shade').onclick=closePanels;
+document.onkeydown=e=>{if(e.key==='Escape')$('#shade').click()};
+$('#reset').onclick=()=>location.reload();
+function graph(){
+ block('panel','<div class="graphHead">f(x) = x²<div class="legend"><span>Curve</span><span>Tangent</span></div></div><svg id="plot" role="img" aria-label="Parabola with a movable tangent"></svg><div class="controls"><label id="xval" for="point"></label><input id="point" type="range" min="-2" max="2" step="0.1"><output id="slope" for="point"></output></div>');
+ const slider=$('#point');slider.value=point;
+ slider.oninput=()=>{point=Number(slider.value);draw()};draw()
+}
+function draw(){
+ const plot=$('#plot');if(!plot)return;
+ const w=plot.clientWidth,h=plot.clientHeight,X=x=>w/2+x*w/8,Y=y=>h*(6-y)/7;
+ const line=(x,y,u,v,color,width=1)=>'<line x1="'+X(x)+'" y1="'+Y(y)+'" x2="'+X(u)+'" y2="'+Y(v)+'" stroke="'+color+'" stroke-width="'+width+'"/>';
+ const label=(x,y,t)=>'<text x="'+x+'" y="'+y+'" text-anchor="middle" fill="#726f68" font-size="12">'+t+'</text>';
+ let html='';
+ for(let i=-7;i<=7;i++)html+=line(i/2,-1,i/2,6,i?'#edf0f4':'#b2b9c5');
+ for(let i=0;i<6;i++)html+=line(-4,i,4,i,i?'#edf0f4':'#b2b9c5');
+ for(let i=-3;i<=3;i++)html+=label(X(i),Y(0)+18,i);
+ for(let i=2;i<=4;i+=2)html+=label(X(0)-12,Y(i)+4,i);
+ const a=point,b=a*a;
+ html+='<path d="M '+X(-3)+' '+Y(9)+' Q '+X(0)+' '+Y(-9)+' '+X(3)+' '+Y(9)+'" fill="none" stroke="#4168ba" stroke-width="3.5"/>';
+ html+=line(-4,-8*a-b,4,8*a-b,'#d1842c',2.7);
+ plot.innerHTML=html+'<circle cx="'+X(a)+'" cy="'+Y(b)+'" r="7" fill="#30539a" stroke="white" stroke-width="2"/>';
+ $('#xval').textContent='x = '+a.toFixed(1);
+ $('#slope').textContent='Slope = '+(2*a).toFixed(1)
+}
+let score=null,file=null;
+const files=['Calculus notes.pdf','Search algorithms.py','Plant biology.pdf'];
+function picker(open){
+ $('#picker').hidden=!open;$('#attach').setAttribute('aria-expanded',String(open))
+}
+function clearAttachment(){file=null;$('#attachment').hidden=true;picker(false)}
+function attach(j){
+ if(page!==0&&page!==6)show(0);
+ file=j;picker(false);$('#attachment').hidden=false;
+ $('#attachment').textContent=files[j]+' ×';
+ const input=$('form input');input.value='Explain these notes step by step';input.focus()
+}
+$('#attach').innerHTML=icon('plus');
+$('#attach').onclick=()=>picker($('#picker').hidden);
+$('#attachment').onclick=clearAttachment;
+files.forEach((name,j)=>btn($('#picker'),name,()=>attach(j)));
+document.addEventListener('click',e=>{if(!e.target.closest('#attach,#picker'))picker(false)});
+function stats(){
+ const box=$('#stats');
+ box.innerHTML='<h2>Newton context</h2><small>Study plan</small>'+done.size+' of 3 sessions complete<progress aria-label="Study progress" max="3" value="'+done.size+'"></progress><small>Latest practice exam</small>'+(score===null?'No attempts yet':score+' of 3 correct')+'<br><br>';
+ btn(box,'View study plan',()=>show(1),'outline')
+}
+function extra(i){
+ block('','<small>Newton · Demo workspace</small><h1>'+pages[i]+'</h1>');
+ if(i===6){
+  block('answer','Welcome back, Jamie. Pick up a conversation or start a study session.');
+  const list=block('chips');topics.forEach((t,j)=>btn(list,t.title,()=>show(j+3)));
+  const box=block('panel pad','<small>Today</small><h2>'+done.size+' of 3 sessions complete</h2>');
+  btn(box,'Open study plan',()=>show(1),'primary');return
+ }
+ if(i===7){
+  block('muted','Select a sample document to use it in a new chat.');
+  files.forEach((name,j)=>btn(block('task'),name,()=>{show(0);attach(j)},'outline'));return
+ }
+ if(i===8){
+  block('muted','Today · Sample schedule');
+  topics.forEach((t,j)=>btn(block('task'),['10:00 AM','12:30 PM','3:00 PM'][j]+' · '+t.title+(done.has(j)?' ✓':''),()=>show(j+3)));return
+ }
+ if(i===9){
+  let correct=0;
+  function question(j){
+   const t=topics[j],box=block('panel pad','<small>Question '+(j+1)+' of 3</small><h2>'+t.quiz+'</h2>');
+   const row=block('chips');box.append(row);
+   t.choices.forEach((c,k)=>btn(row,c,()=>{
+    if(k===t.correct)correct++;
+    row.textContent=(k===t.correct?'Correct! ':'Answer: '+t.choices[t.correct]+'. ')+t.why;
+    if(j<2)btn(row,'Next question',()=>{box.remove();question(j+1)},'primary');
+    else{score=correct;stats();block('','<h2>Score · '+score+' / 3</h2>');btn(article,'Try again',()=>show(9),'outline')}
+   }))
+  }
+  question(0);return
+ }
+ if(i===10){
+  const label=block('panel pad','<label><input type="checkbox"> Larger text for presenting</label>');
+  const box=label.querySelector('input');box.checked=document.body.classList.contains('large');
+  box.onchange=()=>{document.body.classList.toggle('large',box.checked);draw()};return
+ }
+ block('answer','Try the sidebar buttons to pin a panel, or hover over a collapsed panel for a preview. On a phone, use the buttons in the top bar.');
+ for(const [j,caption] of [[3,'Move the tangent line and ask for a worked example.'],[7,'Attach sample notes to a chat.'],[1,'Check off sessions and track your progress.'],[2,'Flip a card to check your answer.'],[9,'Take a three-question exam with feedback.']]){
+  const row=block('task');btn(row,pages[j],()=>show(j),'outline');row.append(caption)
+ }
+}
+let wasMobile=mobile();
+window.onresize=()=>{
+ if(mobile()!==wasMobile){
+  wasMobile=mobile();left.classList.remove('compact');right.classList.remove('pinned');closePanels()
+ }
+ draw()
+};
+show(3);
+</script>
+</body>
+</html>
