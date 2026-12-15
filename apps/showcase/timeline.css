@@ -30,6 +30,7 @@ header { position: sticky; top: 0; z-index: 3; background: var(--paper); border-
 .bar .brand { gap: 7px; color: var(--ink); font: bold 26px var(--serif); letter-spacing: -1px }
 nav { gap: 34px }
 nav a { color: var(--muted) }
+nav a[aria-current="page"] { color: var(--blue); text-decoration: underline; text-underline-offset: 7px }
 nav a:hover,.jump:hover { text-decoration: underline; color: var(--blue) }
 .return { border: 1px solid #bac6de; border-radius: 24px; padding: 7px 17px; gap: 9px }
 .return:hover { background: #edf1fb }
@@ -49,6 +50,21 @@ em { color: var(--blue) }
 .origin h2 { font-size: 30px }
 .origin a,.case a { display: inline-block; margin-top: 10px; font-size: 14px; font-weight: 600 }
 .origin a { display: block; width: fit-content }
+.team { padding-bottom: 40px }
+.team-intro { display: flex; align-items: center; justify-content: space-between; padding-block: 24px; border-bottom: 1px solid var(--blue) }
+.team-intro img { width: 20%; max-width: 200px; height: auto }
+.team h1 { margin: 10px 0 0; font-size: clamp(40px, 7vw, 80px) }
+.team section {
+  display: grid;
+  grid-template-columns: 34% 1fr;
+  gap: 10px 5%;
+  align-items: baseline;
+  border-bottom: 1px solid var(--line);
+  padding-block: clamp(18px, 1.6vw, 24px);
+}
+.team h2 { font-size: clamp(26px, 2.5vw, 32px) }
+.team h2 + p { margin-top: 5px; font-size: 14px; font-weight: 600; color: var(--blue) }
+.team section > p { text-wrap: pretty }
 #filters { position: sticky; top: var(--header); z-index: 2; background: var(--paper); min-height: var(--filters); gap: 18px; border-bottom: 1px solid var(--line); }
 #terms { gap: 3px; padding: 4px; border-radius: 12px; background: var(--warm) }
 #count { margin-left: auto; font-size: 14px; color: var(--muted) }
@@ -186,7 +202,10 @@ footer > a { flex: none }
 }
 @media (max-width: 720px) {
   :root { --header: 60px; --filters: 108px }
-  nav { display: none }
+  nav a:not(.team-link) { display: none }
+  .bar .team-link { font-size: 13px; padding-block: 12px }
+  .team section { grid-template-columns: 1fr; padding-block: 22px }
+  .team-intro img { width: 23% }
   .bar .brand { font-size: 23px }
   .return { padding-inline: 12px; gap: 6px; font-size: 13px }
   .hero { display: block; position: relative }
@@ -222,6 +241,8 @@ footer > a { flex: none }
   footer > a { display: inline-block; margin-top: 14px }
 }
 @media (max-width: 480px) {
+  .bar .brand { font-size: 0; gap: 0 }
+  .team h1 { font-size: 9vw }
   .hero img { width: 31%; top: 21% }
   .hero h1 { font-size: 10.1vw }
   .label { font-size: 11px }
