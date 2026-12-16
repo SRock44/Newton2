@@ -72,8 +72,6 @@ em { color: var(--blue) }
 .archive-heading h2 { font-size: clamp(28px, 4vw, 42px) }
 .archive-heading .jump { margin-top: 0 }
 .archive-content { display: grid; grid-template-columns: 1.35fr 1fr; gap: clamp(30px, 5vw, 64px) }
-.slide-cover { align-self: start }
-.slide-cover img { display: block; width: 100%; height: auto; border-radius: 12px }
 .archive video { display: block; width: 100%; height: auto; border-radius: 12px; background: var(--ink); margin-bottom: 18px }
 .archive h3 { font-size: clamp(26px, 3vw, 32px) }
 .archive article p:not(.label) { color: var(--muted); margin-top: 8px; text-wrap: pretty }
