@@ -177,7 +177,14 @@ new ResizeObserver(progress).observe(document.body);
 filter('all', '');
 openChapter();
 
-if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+function updateOrbit() {
+  $('.hero img').src = reducedMotion.matches ? './orbit.svg' : './orbit.svg?motion=1#animated';
+}
+updateOrbit();
+reducedMotion.addEventListener('change', updateOrbit);
+
+if (!reducedMotion.matches) {
   const observer = new IntersectionObserver(entries => {
     for (const entry of entries) {
       if (entry.isIntersecting) {
