@@ -1,6 +1,29 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 510 380" fill="none">
   <title>Newton orbit</title>
+  <style>
+    #animated:target .rings { animation: tilt 16s ease-in-out infinite }
+    #animated:target .track { animation: drift 12s linear infinite }
+    #animated:target .satellite { animation: orbit 24s linear infinite }
+    #animated:target .gold { animation-delay: -22.5s }
+    #animated:target .blue { animation-delay: -10s }
+    @keyframes tilt {
+      0%, 100% { transform: rotate(0deg) }
+      25% { transform: rotate(5deg) }
+      75% { transform: rotate(-5deg) }
+    }
+    @keyframes drift { to { stroke-dashoffset: -108 } }
+    /* Project a circular orbit onto the 221 by 78 ellipse, then undo
+       the rotation and compression on each moon to keep it round. */
+    @keyframes orbit {
+      from { transform: scaleY(.35294118) rotate(0deg) translateX(221px) rotate(0deg) scaleY(2.83333333) }
+      to { transform: scaleY(.35294118) rotate(360deg) translateX(221px) rotate(-360deg) scaleY(2.83333333) }
+    }
+  </style>
   <defs>
+    <!-- Only the far side of the orbit passes behind the planet. -->
+    <clipPath id="visible-orbit">
+      <path clip-rule="evenodd" d="M-260 -130H260V130H-260Z M-93 0A93 93 0 0 1 93 0Z"/>
+    </clipPath>
     <radialGradient id="planet" cx=".32" cy=".22" r=".8">
       <stop stop-color="#8fb3ee"/><stop offset=".53" stop-color="#4b75c0"/><stop offset="1" stop-color="#1b3978"/>
     </radialGradient>
@@ -13,7 +36,7 @@
     <path id="tick" d="M-4 0H4M0 -4V4"/>
     <path id="star" d="M0 -10 Q1 -1 8 0 Q1 1 0 10 Q-1 1 -8 0 Q-1 -1 0 -10" fill="#34578f"/>
   </defs>
-  <g transform="translate(255 190)">
+  <g id="animated" transform="translate(255 190)">
     <g stroke="#839ac4" stroke-width=".8">
       <path d="M-245 0H245 M0 -176V176" opacity=".5"/>
       <path d="M-181 129 181 -129M-180 -125 180 125" stroke-dasharray="2 6"/>
@@ -24,21 +47,31 @@
       <use href="#tick" y="-160"/><use href="#tick" y="160"/>
     </g>
     <g transform="rotate(-25)">
-      <ellipse rx="247" ry="98" stroke="#819bca" stroke-dasharray="4 5"/>
-      <ellipse rx="221" ry="78" stroke="#4066ae" stroke-width="2"/>
-      <ellipse rx="190" ry="67" stroke="#8ea7d3"/>
+      <g class="rings">
+        <ellipse class="track" rx="247" ry="98" stroke="#819bca" stroke-dasharray="4 5"/>
+        <ellipse rx="221" ry="78" stroke="#4066ae" stroke-width="2"/>
+        <ellipse rx="190" ry="67" stroke="#8ea7d3"/>
+      </g>
       <circle r="93" fill="url(#planet)"/>
       <circle r="93" fill="url(#lines)"/>
       <g stroke="#c6dcff" opacity=".42" stroke-width=".8">
         <ellipse rx="32" ry="93"/><ellipse rx="60" ry="93"/><ellipse rx="82" ry="93"/>
         <path d="M0 -93V93 M-93 0a93 30 0 0 0 186 0 M-85 -38a85 26 0 0 0 170 0 M-61 -70a61 16 0 0 0 122 0 M-85 38a85 24 0 0 0 170 0"/>
       </g>
-      <path d="M-221 0a221 78 0 0 0 442 0" stroke="#fffdf8" stroke-width="7"/>
-      <path d="M-221 0a221 78 0 0 0 442 0" stroke="#4066ae" stroke-width="2"/>
-      <path d="M-190 0a190 67 0 0 0 380 0" stroke="#a3bce4"/>
-      <circle cx="204" cy="-30" r="25" fill="url(#moon)"/>
-      <circle cx="204" cy="-30" r="32" stroke="#e0a94e" opacity=".6"/>
-      <circle cx="-190" cy="40" r="9" fill="#4269ab" stroke="#fffdf8" stroke-width="3"/>
+      <g class="rings">
+        <path d="M-221 0a221 78 0 0 0 442 0" stroke="#fffdf8" stroke-width="7"/>
+        <path d="M-221 0a221 78 0 0 0 442 0" stroke="#4066ae" stroke-width="2"/>
+        <path d="M-190 0a190 67 0 0 0 380 0" stroke="#a3bce4"/>
+        <g clip-path="url(#visible-orbit)">
+          <g class="satellite gold" transform="translate(204 -30)">
+            <circle r="25" fill="url(#moon)"/>
+            <circle r="32" stroke="#e0a94e" opacity=".6"/>
+          </g>
+          <g class="satellite blue" transform="translate(-190 40)">
+            <circle r="9" fill="#4269ab" stroke="#fffdf8" stroke-width="3"/>
+          </g>
+        </g>
+      </g>
     </g>
     <use href="#star" x="-136" y="-94"/><use href="#star" x="143" y="91"/>
     <circle cx="-64" cy="-147" r="5" fill="#dfaa50"/>
