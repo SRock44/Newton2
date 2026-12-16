@@ -34,6 +34,8 @@ nav a[aria-current="page"] { color: var(--blue); text-decoration: underline; tex
 nav a:hover,.jump:hover { text-decoration: underline; color: var(--blue) }
 .return { border: 1px solid #bac6de; border-radius: 24px; padding: 7px 17px; gap: 9px }
 .return:hover { background: #edf1fb }
+.back-link { display: inline-flex; align-items: center; gap: 7px; white-space: nowrap; border: 1px solid #bac6de; border-radius: 24px; padding: 8px 14px; min-height: 40px }
+.back-link:hover,.back-link:focus-visible { background: #edf1fb; border-color: var(--blue) }
 .return span,.jump span { font: 20px var(--serif) }
 progress { appearance: none; position: absolute; bottom: -2px; left: 0; border: none; width: 100%; height: 3px; background: transparent; color: var(--blue) }
 progress::-webkit-progress-bar { background: transparent }
@@ -259,10 +261,19 @@ footer > a { flex: none }
   footer { display: block }
   footer > a { display: inline-block; margin-top: 14px }
 }
+@media (max-width: 560px) {
+  header:has(.back-link) { height: auto }
+  .bar:has(.back-link) { flex-wrap: wrap; padding-top: 8px; column-gap: 6px }
+  .back-link { min-height: 44px }
+  .back-link + nav { order: 1; width: 100%; justify-content: center; gap: 32px }
+}
+@media (max-width: 350px) {
+  .back-link,.back-link ~ .return { padding-inline: 7px }
+}
 @media (max-width: 480px) {
   .bar .brand { font-size: 0; gap: 0 }
-  .team-link span { display: none }
-  .team-link { text-transform: capitalize }
+  .brand + nav .team-link span { display: none }
+  .brand + nav .team-link { text-transform: capitalize }
   .page-intro h1 { font-size: 9vw }
   .hero img { width: 31%; top: 21% }
   .hero h1 { font-size: 10.1vw }
