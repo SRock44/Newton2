@@ -2961,6 +2961,20 @@ body.is-resizing-panel * {
   animation: message-block-reveal 0.35s ease-out both;
 }
 
+/* Real, confirmed bug (not a demo-recording artifact): ReactMarkdown re-parses the
+   WHOLE accumulated string into a fresh element tree on every debounced streaming
+   update (MessageContent's STREAMING_DEBOUNCE_MS, ~every 50ms) -- it has no stable
+   per-block identity across re-parses, so React treats EVERY block as newly mounted
+   each time, not just the one genuinely new one. That replayed the opacity-0-to-1
+   reveal above across the ENTIRE message simultaneously, over and over, for as long as
+   a reply kept streaming -- a real full-content-area strobe, not a single block easing
+   in. Scoped off specifically while streaming (MessageBubble's transcript-body--streaming
+   class): once a reply is done, content stops changing, blocks mount exactly once, and
+   the reveal above still plays normally for history/finished messages. */
+.transcript-body--streaming .message-content > * {
+  animation: none;
+}
+
 @keyframes message-block-reveal {
   from {
     opacity: 0;
@@ -3183,6 +3197,19 @@ body.is-resizing-panel * {
   position: relative;
 }
 
+/* Same real bug as .message-content's own streaming fix above (see that rule's
+   comment): a tool/plan chip's conditional render (hasPlanNarration, the activity
+   list, etc.) can go briefly falsy-then-truthy again between streaming deltas,
+   unmounting and remounting the chip -- which replays tool-activity-chip-enter and
+   tool-activity-check-pop from scratch every time, not just once. Same fix: switch
+   these one-shot "I just appeared" animations off specifically while the message is
+   still streaming (they still play normally once it's done and these stop moving),
+   rather than trying to make the chip's own mount/unmount perfectly stable. */
+.transcript-body--streaming .tool-activity-chip,
+.transcript-body--streaming .tool-activity-chip .tool-activity-icon {
+  animation: none;
+}
+
 .tool-activity-chip--done .tool-activity-icon::after {
   content: "";
   position: absolute;
@@ -3336,6 +3363,18 @@ body.is-resizing-panel * {
   font-style: italic;
   font-size: var(--font-size-sm);
   line-height: 1.5;
+  /* Scratch-work can run far longer than the eventual answer -- cap it to a few lines
+     and auto-scroll (see MessageBubble's reasoningTextRef effect) instead of letting it
+     balloon past the real reply. The top fade signals there's more above, tucked away. */
+  max-height: 4.8em;
+  overflow-y: auto;
+  scrollbar-width: none;
+  mask-image: linear-gradient(to bottom, transparent, black 1.2em);
+  -webkit-mask-image: linear-gradient(to bottom, transparent, black 1.2em);
+}
+
+.reasoning-block-text::-webkit-scrollbar {
+  display: none;
 }
 
 .attached-images {

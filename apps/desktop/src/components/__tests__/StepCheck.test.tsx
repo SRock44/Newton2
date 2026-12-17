@@ -125,6 +125,26 @@ describe("StepCheck", () => {
       expect(screen.getByText(/couldn't render this step check/i)).toBeInTheDocument();
     });
   });
+
+  describe("streaming", () => {
+    it("renders nothing (not the error box) for incomplete JSON while still streaming", () => {
+      const { container } = render(
+        <StepCheck json='{"prompt": "Try expanding (x+3' onSend={vi.fn()} streaming />,
+      );
+      expect(screen.queryByText(/couldn't render this step check/i)).not.toBeInTheDocument();
+      expect(container).toBeEmptyDOMElement();
+    });
+
+    it("still shows the error box for invalid JSON once streaming has ended", () => {
+      render(<StepCheck json="not valid json" onSend={vi.fn()} streaming={false} />);
+      expect(screen.getByText(/couldn't render this step check/i)).toBeInTheDocument();
+    });
+
+    it("renders the real card once the JSON completes, even if streaming is still true", () => {
+      render(<StepCheck json={STEP_JSON} onSend={vi.fn()} streaming />);
+      expect(screen.getByText("Try expanding (x+3)^2 yourself")).toBeInTheDocument();
+    });
+  });
 });
 
 describe("MessageContent + step-check code fence", () => {

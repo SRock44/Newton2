@@ -466,6 +466,16 @@ function MessageBubble({
   const showStreamingDots =
     Boolean(message.streaming) && !hasRealContent && !hasActivity && !hasPlanNarration && !hasReasoning;
 
+  // The reasoning trace is scratch-work, not the answer -- it can run many paragraphs
+  // long even when the eventual reply is one short sentence. Capped height (CSS) plus
+  // this auto-scroll keeps the box pinned to the most recent line as it streams, like a
+  // tailing log, instead of growing to dominate the transcript.
+  const reasoningTextRef = useRef<HTMLDivElement | null>(null);
+  useEffect(() => {
+    const el = reasoningTextRef.current;
+    if (el) el.scrollTop = el.scrollHeight;
+  }, [message.reasoningText]);
+
   return (
     <div
       className={`transcript-entry transcript-entry--${isUser ? "user" : "assistant"}${
@@ -515,7 +525,17 @@ function MessageBubble({
                   established for "this is live, ongoing work" — same visual language,
                   not a new one invented just for this. */}
               <span className="reasoning-block-label thinking-indicator-text">Thinking…</span>
-              <p className="reasoning-block-text">{message.reasoningText}</p>
+              {/* A reasoning-capable model's scratch-work routinely contains inline
+                  LaTeX ($...$) and markdown -- dumped as a raw string (the previous
+                  behavior) that shows up to the student as literal "$\int x^2 dx$"-
+                  looking source text instead of typeset math, which reads as a raw-
+                  HTML/garbled-text bug even though nothing is actually broken. Routed
+                  through the exact same MessageContent pipeline the real reply uses so
+                  it renders identically -- never interactive (no onSend/
+                  onFocusComposer/token passed down), since scratch-work is read-only. */}
+              <div className="reasoning-block-text" ref={reasoningTextRef}>
+                <MessageContent content={message.reasoningText ?? ""} streaming />
+              </div>
             </div>
           </div>
         )}

@@ -100,6 +100,7 @@ function MessageContent({
         onFocusComposer={onFocusComposer}
         nextMessageContent={nextMessageContent}
         isLatestPaperPlanMessage={isLatestPaperPlanMessage}
+        streaming={streaming}
       />
     ),
   };

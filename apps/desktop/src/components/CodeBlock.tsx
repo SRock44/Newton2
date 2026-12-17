@@ -40,6 +40,14 @@ type PreProps = ComponentPropsWithoutRef<"pre"> & {
    * other messages to compare against it's trivially the latest one. See
    * PaperPlanCard.tsx / lib/paperPlanIndex.ts. */
   isLatestPaperPlanMessage?: boolean;
+  /** From MessageContent — true while the containing message is still streaming in. A
+   * "paper-plan"/"step-check" block's JSON is necessarily incomplete on every render
+   * until the model finishes emitting that fence, so `JSON.parse` fails on every one of
+   * those in-between renders -- without this, each failure briefly swaps the real card
+   * for its "Couldn't render this ___." error box, which then flashes away again next
+   * token. Lets those two blocks render nothing instead while still streaming, and only
+   * show the error once the message has actually finished and still doesn't parse. */
+  streaming?: boolean;
 };
 
 function extractLanguage(children: PreProps["children"]): string {
@@ -91,6 +99,7 @@ function CodeBlock({
   onFocusComposer,
   nextMessageContent,
   isLatestPaperPlanMessage,
+  streaming,
   ...rest
 }: PreProps) {
   const preRef = useRef<HTMLPreElement>(null);
@@ -122,12 +131,18 @@ function CodeBlock({
         onRequestChanges={onFocusComposer ?? (() => {})}
         interactive={isLatestPaperPlanMessage ?? true}
         answeredWith={nextMessageContent}
+        streaming={streaming}
       />
     );
   }
   if (language === "step-check") {
     return (
-      <StepCheck json={extractText(children)} onSend={onSend ?? (() => {})} answeredWith={nextMessageContent} />
+      <StepCheck
+        json={extractText(children)}
+        onSend={onSend ?? (() => {})}
+        answeredWith={nextMessageContent}
+        streaming={streaming}
+      />
     );
   }
   if (language === "checkpoint") {

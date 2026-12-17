@@ -890,7 +890,18 @@ def conversation_practice_addendum(target_language: str | None) -> str:
 # against the real deployed dev box (see ROADMAP.md) that every real on-demand-tool
 # flow this app has, including the two-tools-in-one-exchange case, completes well
 # within this budget.
-MAX_TOOL_ROUNDS = 6
+#
+# Raised from 6 -> 8 after a real, repeatedly-reproduced failure this traced worst case
+# didn't cover: a single turn asking for a real data analysis AND a cited report from
+# attached files. That's use_capability(numeric_methods) [round0], curve_fit [round1],
+# use_capability(citation lookup) [round2], the lookup itself [round3] -- already at the
+# old 5-round mark with zero rounds left for the model to actually read those results
+# and write the final answer/plan, let alone recover from one fit needing a second
+# initial guess (curve_fit_data now multi-starts internally so that specific retry is
+# largely absorbed, but it doesn't eliminate every reason a tool call needs a second
+# look). Two more rounds of headroom covers that traced case with room to spare, the
+# same way the 4->6 raise above did for its.
+MAX_TOOL_ROUNDS = 8
 
 # Kept terse and cheap on purpose -- this is a single throwaway call, not part of the
 # real answer, so it should read as "under 15 words," never restate or answer the
@@ -1126,6 +1137,19 @@ async def run_tutor(
     draft_parts: list[str] = []
     hit_round_limit = False
 
+    # Real, repeatedly observed failure mode (live production, several separate paid
+    # builds): create_artifact's result IS a fenced ```newton-artifact block (see that
+    # tool's own return statement) and SYSTEM_PROMPT asks the model to "relay it
+    # verbatim" -- but that is a request to the model, not something anything enforces.
+    # A model can (and does) narrate a confident "Built it!" success in prose while
+    # dropping the actual block, leaving the frontend with no artifact reference at all
+    # to render even though the build genuinely ran and was genuinely billed. Collected
+    # here (appended to from inside _generate_attempt's tool-call loop below) and
+    # checked against the model's own final text after each attempt, so a real build
+    # always reaches the student regardless of what the model's narration did or didn't
+    # include -- never trusted to have copied it correctly.
+    pending_artifact_blocks: list[str] = []
+
     async def _generate_attempt(
         *, suppress_text: bool, race_plan_chunk: bool, system_prompt_override: str | None = None
     ) -> AsyncIterator[TutorEvent]:
@@ -1307,6 +1331,10 @@ async def run_tutor(
                 verified = _tool_result_verified(call.name, result) if isinstance(result, str) else False
                 yield ToolActivity(tool=call.name, label=label, phase="finished", verified=verified)
                 turns.append(ChatTurn(role="tool", content=result, tool_call_id=call.id, name=call.name))
+                if call.name == "create_artifact" and isinstance(result, str):
+                    stripped = result.strip()
+                    if stripped.startswith("```newton-artifact"):
+                        pending_artifact_blocks.append(stripped)
             # loop again: the model sees the tool results and either answers or calls again
 
         hit_round_limit = True
@@ -1314,6 +1342,25 @@ async def run_tutor(
     try:
         async for event in _generate_attempt(suppress_text=should_buffer_for_focus_mode, race_plan_chunk=True):
             yield event
+
+        # See pending_artifact_blocks' own comment above: a real build whose fenced
+        # block the model dropped from its own narration is injected here rather than
+        # left missing. `not in` on the plain joined text is deliberately simple (no
+        # fuzzy matching) -- the block is a short, exact, machine-generated string, so
+        # a model that DID relay it verbatim produces an exact substring match and this
+        # is a no-op; only a genuinely dropped block triggers the injection. Appended
+        # (never prepended) so it reads after whatever the model already said, and
+        # added to draft_parts either way so a Focus Mode buffered reply's later reveal
+        # includes it too, even though create_artifact can't actually run while Focus
+        # Mode is on today (FOCUS_MODE_MESSAGE) -- this stays correct if that ever
+        # changes rather than silently depending on it.
+        rendered_text = "".join(draft_parts)
+        missing_artifact_blocks = [b for b in pending_artifact_blocks if b not in rendered_text]
+        if missing_artifact_blocks:
+            addition = "".join(f"\n\n{b}" for b in missing_artifact_blocks)
+            draft_parts.append(addition)
+            if not should_buffer_for_focus_mode:
+                yield TextChunk(addition)
 
         if hit_round_limit:
             # Not a Focus Mode enforcement case either way -- this is a failure state

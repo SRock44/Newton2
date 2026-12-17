@@ -403,18 +403,41 @@ def curve_fit_data(
         return model(x, *params)
 
     if initial_guess.strip():
-        p0 = _floats_csv(initial_guess, "initial_guess")
-        if len(p0) != len(param_names):
-            raise ValueError(f"`initial_guess` has {len(p0)} value(s) but there are {len(param_names)} parameter(s)")
+        p0_candidates = [_floats_csv(initial_guess, "initial_guess")]
+        if len(p0_candidates[0]) != len(param_names):
+            raise ValueError(f"`initial_guess` has {len(p0_candidates[0])} value(s) but there are {len(param_names)} parameter(s)")
     else:
-        p0 = [1.0] * len(param_names)
+        # No single default starting point is right for every model -- a decay rate
+        # needs a negative guess, an amplitude needs a positive one on the data's scale,
+        # and a flat p0=[1.0, 1.0, ...] silently fails (or "converges" without moving) on
+        # a lot of ordinary curve shapes, previously surfacing to the caller as a bare
+        # non-convergence error after exactly one try. Multi-start across a small spread
+        # of signs/magnitudes is the standard fix for exactly this -- try each, keep
+        # whichever genuinely converges with the best fit, and only error out if every
+        # one of them fails.
+        p0_candidates = [[c] * len(param_names) for c in (1.0, -1.0, 0.1, -0.1, 10.0, -10.0)]
 
-    try:
-        popt, pcov = scipy.optimize.curve_fit(model_func, xs, ys, p0=p0, maxfev=5000)
-    except RuntimeError as exc:
-        raise ValueError(f"curve_fit did not converge to a solution: {exc}") from exc
-    except Exception as exc:
-        raise ValueError(f"could not fit '{expression}' to the given data: {exc}") from exc
+    best: tuple[np.ndarray, np.ndarray] | None = None
+    best_ss_res: float | None = None
+    errors: list[str] = []
+    for p0 in p0_candidates:
+        try:
+            popt, pcov = scipy.optimize.curve_fit(model_func, xs, ys, p0=p0, maxfev=5000)
+            y_pred = np.asarray(model_func(xs, *popt), dtype=float)
+            ss_res = float(np.sum((ys - y_pred) ** 2))
+            if not np.isfinite(ss_res):
+                raise ValueError("fit produced non-finite residuals")
+        except Exception as exc:
+            errors.append(f"p0={p0}: {exc}")
+            continue
+        if best_ss_res is None or ss_res < best_ss_res:
+            best = (popt, pcov)
+            best_ss_res = ss_res
+
+    if best is None:
+        tried = "; ".join(errors)
+        raise ValueError(f"curve_fit did not converge to a solution from any starting point tried ({tried})")
+    popt, pcov = best
 
     y_pred = np.asarray(model_func(xs, *popt), dtype=float)
     residuals = ys - y_pred

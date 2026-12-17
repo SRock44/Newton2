@@ -80,6 +80,12 @@ interface PaperPlanCardProps {
    * Its mere existence means this plan was already acted on, so the actions render
    * locked even after a remount or a reload. */
   answeredWith?: string;
+  /** True while this message is still streaming in — the JSON inside this fence is
+   * necessarily incomplete on every render until the model finishes emitting it, so
+   * `parsePaperPlan` fails on every one of those in-between renders. Render nothing
+   * rather than the error box in that case; the real card appears the moment the fence
+   * closes and the JSON actually parses. */
+  streaming?: boolean;
 }
 
 export const APPROVE_MESSAGE = "Looks good — go ahead and write it.";
@@ -130,11 +136,19 @@ function parsePaperPlan(json: string): PaperPlanBlock | null {
   }
 }
 
-function PaperPlanCard({ json, onApprove, onRequestChanges, interactive, answeredWith }: PaperPlanCardProps) {
+function PaperPlanCard({
+  json,
+  onApprove,
+  onRequestChanges,
+  interactive,
+  answeredWith,
+  streaming,
+}: PaperPlanCardProps) {
   const [sent, setSent] = useState(false);
   const plan = parsePaperPlan(json);
 
   if (!plan) {
+    if (streaming) return null;
     return <div className="paper-plan-card paper-plan-card--error">Couldn't render this plan.</div>;
   }
 

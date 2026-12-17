@@ -217,6 +217,42 @@ describe("PaperPlanCard", () => {
       expect(screen.getByText(/couldn't render this plan/i)).toBeInTheDocument();
     });
   });
+
+  describe("streaming", () => {
+    it("renders nothing (not the error box) for incomplete JSON while still streaming", () => {
+      const { container } = render(
+        <PaperPlanCard
+          json='{"title": "Working title", "style": "ieee", "sections": [{"heading": "Int'
+          onApprove={vi.fn()}
+          onRequestChanges={vi.fn()}
+          interactive
+          streaming
+        />,
+      );
+      expect(screen.queryByText(/couldn't render this plan/i)).not.toBeInTheDocument();
+      expect(container).toBeEmptyDOMElement();
+    });
+
+    it("still shows the error box for invalid JSON once streaming has ended", () => {
+      render(
+        <PaperPlanCard
+          json="not valid json"
+          onApprove={vi.fn()}
+          onRequestChanges={vi.fn()}
+          interactive
+          streaming={false}
+        />,
+      );
+      expect(screen.getByText(/couldn't render this plan/i)).toBeInTheDocument();
+    });
+
+    it("renders the real card once the JSON completes, even if streaming is still true", () => {
+      render(
+        <PaperPlanCard json={PLAN_JSON} onApprove={vi.fn()} onRequestChanges={vi.fn()} interactive streaming />,
+      );
+      expect(screen.getByText("The Impact of Spaced Repetition on Retention")).toBeInTheDocument();
+    });
+  });
 });
 
 describe("MessageContent + paper-plan code fence", () => {

@@ -75,7 +75,13 @@ class StudySessionTool(Tool):
                 "type": "string",
                 "description": (
                     "Filename or substring matching an uploaded document (e.g. "
-                    "'biology'). Omit to use the most recently uploaded one."
+                    "'biology'). Always supply this when the conversation has uploaded "
+                    "or discussed a specific document -- omitting it falls back to the "
+                    "single most recently uploaded document across the student's WHOLE "
+                    "ACCOUNT (every course, not just this chat), which silently "
+                    "generates from the wrong material for any student juggling more "
+                    "than one subject. Only omit when nothing in the conversation "
+                    "points to a specific document."
                 ),
             },
         },

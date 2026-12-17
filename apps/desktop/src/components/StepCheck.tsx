@@ -50,6 +50,12 @@ interface StepCheckProps {
   /** Plain text of the chat message immediately following this block's own message, if
    * any — see the contract comment above for what this means and where it comes from. */
   answeredWith?: string;
+  /** True while this message is still streaming in — the JSON inside this fence is
+   * necessarily incomplete on every render until the model finishes emitting it, so
+   * `parseStepCheckBlock` fails on every one of those in-between renders. Render nothing
+   * rather than the error box in that case; the real card appears the moment the fence
+   * closes and the JSON actually parses. */
+  streaming?: boolean;
 }
 
 function parseStepCheckBlock(json: string): StepCheckBlock | null {
@@ -69,11 +75,12 @@ function displayAnswer(answeredWith: string): string {
   return answeredWith.startsWith(ATTEMPT_PREFIX) ? answeredWith.slice(ATTEMPT_PREFIX.length) : answeredWith;
 }
 
-function StepCheck({ json, onSend, answeredWith }: StepCheckProps) {
+function StepCheck({ json, onSend, answeredWith, streaming }: StepCheckProps) {
   const block = parseStepCheckBlock(json);
   const [draft, setDraft] = useState("");
 
   if (!block) {
+    if (streaming) return null;
     return <div className="step-check step-check--error">Couldn't render this step check.</div>;
   }
 
