@@ -87,9 +87,28 @@ async def test_resolve_document_matches_a_filename_substring(db_session, two_doc
     assert resolved.id == older.id
 
 
-async def test_resolve_document_returns_none_for_no_match(db_session, two_documents):
-    user, _older, _newer = two_documents
-    assert await resolve_document(db_session, user.id, "nonexistent-file") is None
+async def test_resolve_document_falls_back_to_most_recent_when_hint_matches_nothing(db_session, two_documents):
+    # A hint that matches literally nothing real (not just a formatting mismatch) is
+    # as uninformative as no hint at all -- same fallback, not a hard failure. See
+    # test_generate_flashcards_clear_error_with_no_matching_document for the one case
+    # that still surfaces an error: zero documents on the account at all.
+    user, _older, newer = two_documents
+    resolved = await resolve_document(db_session, user.id, "nonexistent-file")
+    assert resolved.id == newer.id
+
+
+async def test_resolve_document_tolerates_a_natural_language_hint_against_a_terse_filename(
+    db_session, two_documents
+):
+    # The real bug this guards against: the model's hint is its own paraphrase of what
+    # the student called the file in chat ("midterm 2 packet"), not the literal filename
+    # on disk ("ds_midterm2_packet.txt") -- a single missing space used to make the old
+    # whole-string ilike match nothing at all, hard-failing the tool call and forcing a
+    # visible-to-the-student "let me retry" recovery narrative.
+    user, _older, newer = two_documents
+    assert newer.filename == "biology-notes.txt"
+    resolved = await resolve_document(db_session, user.id, "my biology notes from lecture")
+    assert resolved.id == newer.id
 
 
 async def test_resolve_document_is_scoped_to_the_given_user(db_session, two_documents):
@@ -176,12 +195,18 @@ async def test_run_generates_all_three_artifacts_concurrently(two_documents, db_
     assert len(exams) == 1
 
 
-async def test_run_returns_a_clear_error_with_no_matching_document(two_documents):
+async def test_run_falls_back_instead_of_erroring_with_no_matching_document(two_documents):
+    # A hint that matches no real document no longer hard-fails the whole tool call
+    # (see document_resolution.py's own tests for why) -- it falls back to the most
+    # recent document and tries to generate from THAT instead. This fixture's documents
+    # have no real MinIO object behind them, so generation itself still fails here, but
+    # with a storage error, never the old "no uploaded document matching" message --
+    # that's the one thing this test exists to pin down.
     user, _older, _newer = two_documents
     tool = StudySessionTool()
     result = await tool.run(document_filename="does-not-exist", user_id=str(user.id))
     assert result.startswith("Error:")
-    assert "does-not-exist" in result
+    assert "no uploaded document matching" not in result
 
 
 async def test_run_returns_a_clear_error_with_no_user_context():

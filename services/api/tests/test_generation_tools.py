@@ -185,11 +185,21 @@ async def test_generate_flashcards_targets_the_pro_tier_count(db_session, monkey
         await db_session.commit()
 
 
-async def test_generate_flashcards_clear_error_with_no_matching_document(free_user_with_document):
-    user, _document = free_user_with_document
+async def test_generate_flashcards_falls_back_to_the_one_document_when_hint_matches_nothing(
+    free_user_with_document, monkeypatch
+):
+    # resolve_document's own tests cover the matching/fallback logic in detail; this
+    # just confirms the tool actually uses that fallback instead of hard-erroring --
+    # a hint matching nothing is only a REAL "no document" error when the account has
+    # none at all (see test_generate_practice_exam_clear_error_with_no_documents_at_all).
+    user, document = free_user_with_document
+    monkeypatch.setattr(flashcards_service, "get_provider", lambda **kwargs: (_flashcards_script(), "fake-model"))
+    monkeypatch.setattr(flashcards_service, "get_document_text", _fake_get_document_text)
+
     result = await FlashcardGenerationTool().run(document_filename="does-not-exist", user_id=str(user.id))
-    assert result.startswith("Error:")
-    assert "does-not-exist" in result
+
+    assert not result.startswith("Error:")
+    assert document.filename in result
 
 
 async def test_generate_flashcards_clear_error_with_no_user():
