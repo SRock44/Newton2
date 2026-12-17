@@ -131,6 +131,15 @@
   -webkit-text-size-adjust: 100%;
 }
 
+/* No selection color was ever set anywhere in this app, including the real PDF
+   viewer's own selectable text layer (a normal DOM overlay, not a separate document,
+   so this page-level rule reaches it too) -- every text selection fell back to the
+   browser/OS's own default blue instead of looking like part of Newton at all. */
+::selection {
+  background: var(--color-accent);
+  color: var(--color-accent-contrast);
+}
+
 /* ---------------------------------------------------------------------
  * Dark mode
  *
